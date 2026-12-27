@@ -1,0 +1,51 @@
+@model Departement
+@{ ViewData["Title"] = Model.Nom; }
+
+<div class="page-header fade-up">
+    <div>
+        <a asp-action="Index" class="small fw-semibold"><i class="bi bi-arrow-left"></i> Départements</a>
+        <h2 class="mt-1">@Model.Nom</h2>
+        <p>@(string.IsNullOrWhiteSpace(Model.Description) ? "Aucune description." : Model.Description)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-soft"><i class="bi bi-pencil me-1"></i>Modifier</a>
+        <a asp-controller="Employes" asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus-fill me-1"></i>Ajouter un employé</a>
+    </div>
+</div>
+
+<div class="card-rh fade-up delay-1">
+    <div class="card-header-rh">
+        <h2><i class="bi bi-people-fill text-indigo me-2"></i>Employés du département</h2>
+        <span class="badge-soft info">@Model.Employes.Count employé(s)</span>
+    </div>
+    @if (Model.Employes.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-rh">
+                <thead><tr><th>Employé</th><th>Poste</th><th>Téléphone</th><th>Embauche</th><th class="text-end">Salaire</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.Employes)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-person">
+                                    <partial name="_Avatar" model="e" />
+                                    <div><strong>@e.NomComplet</strong><span>@e.Email</span></div>
+                                </div>
+                            </td>
+                            <td>@e.Poste</td>
+                            <td>@e.Telephone</td>
+                            <td>@e.DateEmbauche.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end fw-semibold">@e.Salaire.ToString("N0") MAD</td>
+                            <td class="text-end"><a asp-controller="Employes" asp-action="Details" asp-route-id="@e.Id" class="btn btn-icon btn-soft"><i class="bi bi-eye"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state"><i class="bi bi-person-x"></i>Aucun employé dans ce département.</div>
+    }
+</div>

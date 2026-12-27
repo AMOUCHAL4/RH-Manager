@@ -1,0 +1,69 @@
+@model List<DemandeAttestation>
+@{
+    ViewData["Title"] = "Attestations";
+    bool tous = ViewBag.Tous ?? false;
+    int nbEnAttente = ViewBag.NbEnAttente ?? 0;
+}
+
+<div class="page-header fade-up">
+    <div>
+        <h2>Demandes d'attestation</h2>
+        <p>À la validation, l'attestation est générée automatiquement en PDF.</p>
+    </div>
+</div>
+
+<ul class="nav nav-pills gap-2 mb-3 fade-up delay-1">
+    <li class="nav-item"><a class="nav-link @(!tous ? "active" : "")" asp-action="Index"><i class="bi bi-hourglass-split me-1"></i>En attente <span class="badge bg-warning text-dark ms-1">@nbEnAttente</span></a></li>
+    <li class="nav-item"><a class="nav-link @(tous ? "active" : "")" asp-action="Index" asp-route-tous="true"><i class="bi bi-list-ul me-1"></i>Historique complet</a></li>
+</ul>
+
+<div class="card-rh fade-up delay-2">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-rh">
+                <thead><tr><th>Employé</th><th>Type</th><th>Demandée le</th><th>Statut</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-person">
+                                    <partial name="_Avatar" model="d.Employe" />
+                                    <div><strong>@(d.Employe?.NomComplet)</strong><span>@(d.Employe?.Poste)</span></div>
+                                </div>
+                            </td>
+                            <td><i class="bi @(d.Type == TypeAttestation.Salaire ? "bi-cash-stack text-emerald" : "bi-briefcase text-indigo") me-1"></i>@d.Type.Libelle()</td>
+                            <td>@d.DateDemande.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><partial name="_StatutBadge" model="d.Statut" /></td>
+                            <td class="text-end text-nowrap">
+                                @if (d.Statut == StatutDemande.EnAttente)
+                                {
+                                    <a asp-action="Apercu" asp-route-id="@d.Id" target="_blank" class="btn btn-sm btn-soft"><i class="bi bi-eye me-1"></i>Aperçu</a>
+                                    <form asp-action="Valider" asp-route-id="@d.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-file-earmark-check me-1"></i>Valider et générer</button>
+                                    </form>
+                                    <form asp-action="Refuser" asp-route-id="@d.Id" method="post" class="d-inline" data-confirm="Refuser cette demande d'attestation ?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                                    </form>
+                                }
+                                else if (d.Statut == StatutDemande.Validee)
+                                {
+                                    <a asp-action="Telecharger" asp-route-id="@d.Id" class="btn btn-sm btn-soft"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>Télécharger le PDF</a>
+                                }
+                                else
+                                {
+                                    <span class="small text-secondary">Refusée le @(d.DateTraitement?.ToString("dd/MM/yyyy"))</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state"><i class="bi bi-check2-all"></i>Aucune demande @(tous ? "" : "en attente").</div>
+    }
+</div>

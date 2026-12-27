@@ -1,0 +1,108 @@
+@model MonEspaceViewModel
+@{
+    ViewData["Title"] = "Mon espace";
+    var e = Model.Employe;
+    var anciennete = (DateTime.Today - e.DateEmbauche).Days / 365;
+}
+
+<div class="hero-profile mb-4 fade-up">
+    <div class="d-flex flex-wrap align-items-center gap-4 position-relative">
+        <span class="avatar avatar-lg">@e.Initiales</span>
+        <div class="flex-grow-1">
+            <div class="opacity-75 small">Bienvenue,</div>
+            <h2 class="fw-bold mb-1">@e.NomComplet</h2>
+            <div class="opacity-75"><i class="bi bi-briefcase me-1"></i>@e.Poste · <i class="bi bi-diagram-3 ms-1 me-1"></i>@(e.Departement?.Nom)</div>
+        </div>
+        @if (Model.CongeEnCours != null)
+        {
+            <span class="badge bg-light text-dark p-2 px-3"><i class="bi bi-airplane me-1"></i>En congé jusqu'au @Model.CongeEnCours.DateFin.ToString("dd/MM")</span>
+        }
+        else
+        {
+            <a asp-controller="Conges" asp-action="Create" class="btn btn-light"><i class="bi bi-calendar2-plus me-1"></i>Demander un congé</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="card-rh stat-card text-indigo fade-up delay-1"><div class="stat-icon grad-indigo"><i class="bi bi-calendar-check"></i></div><div class="stat-value text-dark" data-count="@Model.JoursPrisCetteAnnee">@Model.JoursPrisCetteAnnee</div><div class="stat-label">Jours de congé pris en @DateTime.Today.Year</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-rh stat-card text-amber fade-up delay-2"><div class="stat-icon grad-amber"><i class="bi bi-hourglass-split"></i></div><div class="stat-value text-dark" data-count="@Model.CongesEnAttente">@Model.CongesEnAttente</div><div class="stat-label">Demandes en attente</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-rh stat-card text-emerald fade-up delay-3"><div class="stat-icon grad-emerald"><i class="bi bi-file-earmark-check"></i></div><div class="stat-value text-dark" data-count="@Model.AttestationsDisponibles">@Model.AttestationsDisponibles</div><div class="stat-label">Attestations disponibles</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card-rh stat-card text-rose fade-up delay-4"><div class="stat-icon grad-rose"><i class="bi bi-award"></i></div><div class="stat-value text-dark" data-count="@anciennete">@anciennete</div><div class="stat-label">Année(s) d'ancienneté</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card-rh h-100 fade-up delay-2">
+            <div class="card-header-rh"><h2><i class="bi bi-person-vcard text-indigo me-2"></i>Mon profil</h2></div>
+            <div class="card-body-rh">
+                <dl class="info-list m-0">
+                    <dt>Matricule</dt><dd>EMP-@e.Id.ToString("D4")</dd>
+                    <dt>E-mail</dt><dd>@e.Email</dd>
+                    <dt>Téléphone</dt><dd>@e.Telephone</dd>
+                    <dt>Date d'embauche</dt><dd>@e.DateEmbauche.ToString("dd MMMM yyyy")</dd>
+                    <dt>Salaire mensuel</dt><dd>@e.Salaire.ToString("N2") MAD</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-rh h-100 fade-up delay-3">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-calendar2-week text-amber me-2"></i>Mes derniers congés</h2>
+                <a asp-controller="Conges" asp-action="MesConges" class="btn btn-sm btn-soft">Tout voir</a>
+            </div>
+            <div class="card-body-rh">
+                @if (!Model.DerniersConges.Any())
+                {
+                    <div class="empty-state py-3"><i class="bi bi-calendar-x"></i>Aucune demande.</div>
+                }
+                @foreach (var c in Model.DerniersConges)
+                {
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div>
+                                <strong>@c.Type.Libelle()</strong>
+                                <div class="small text-secondary">@c.DateDebut.ToString("dd/MM") → @c.DateFin.ToString("dd/MM/yyyy") · @c.NombreJours j</div>
+                            </div>
+                            <partial name="_StatutBadge" model="c.Statut" />
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card-rh h-100 fade-up delay-4">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-file-earmark-text text-rose me-2"></i>Mes attestations</h2>
+                <a asp-controller="Attestations" asp-action="MesAttestations" class="btn btn-sm btn-soft">Demander</a>
+            </div>
+            <div class="card-body-rh">
+                @if (!Model.DernieresAttestations.Any())
+                {
+                    <div class="empty-state py-3"><i class="bi bi-file-earmark"></i>Aucune demande.</div>
+                }
+                @foreach (var d in Model.DernieresAttestations)
+                {
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <strong>@d.Type.Libelle()</strong>
+                                <div class="small text-secondary">Demandée le @d.DateDemande.ToString("dd/MM/yyyy")</div>
+                            </div>
+                            @if (d.Statut == StatutDemande.Validee)
+                            {
+                                <a asp-controller="Attestations" asp-action="Telecharger" asp-route-id="@d.Id" class="btn btn-sm btn-primary"><i class="bi bi-download"></i></a>
+                            }
+                            else
+                            {
+                                <partial name="_StatutBadge" model="d.Statut" />
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

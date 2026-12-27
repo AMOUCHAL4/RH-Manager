@@ -1,0 +1,109 @@
+@model Employe
+@{
+    ViewData["Title"] = Model.NomComplet;
+    var anciennete = (DateTime.Today - Model.DateEmbauche).Days / 365;
+    var joursPris = Model.Conges.Where(c => c.Statut == StatutDemande.Validee && c.DateDebut.Year == DateTime.Today.Year).Sum(c => c.NombreJours);
+}
+
+<div class="mb-3 fade-up"><a asp-action="Index" class="small fw-semibold"><i class="bi bi-arrow-left"></i> Employés</a></div>
+
+<div class="hero-profile mb-4 fade-up">
+    <div class="d-flex flex-wrap align-items-center gap-4 position-relative">
+        <span class="avatar avatar-lg">@Model.Initiales</span>
+        <div class="flex-grow-1">
+            <h2 class="fw-bold mb-1">@Model.NomComplet</h2>
+            <div class="opacity-75"><i class="bi bi-briefcase me-1"></i>@Model.Poste · <i class="bi bi-diagram-3 ms-1 me-1"></i>@(Model.Departement?.Nom)</div>
+            <div class="opacity-75 small mt-1">Matricule EMP-@Model.Id.ToString("D4") · @anciennete an(s) d'ancienneté</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Documents" asp-action="Dossier" asp-route-id="@Model.Id" class="btn btn-light"><i class="bi bi-folder2-open me-1"></i>Dossier</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Modifier</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-light"><i class="bi bi-trash"></i></a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card-rh h-100 fade-up delay-1">
+            <div class="card-header-rh"><h2><i class="bi bi-person-vcard text-indigo me-2"></i>Informations</h2></div>
+            <div class="card-body-rh">
+                <dl class="info-list m-0">
+                    <dt>E-mail</dt><dd>@Model.Email</dd>
+                    <dt>Téléphone</dt><dd>@Model.Telephone</dd>
+                    <dt>Date d'embauche</dt><dd>@Model.DateEmbauche.ToString("dd MMMM yyyy")</dd>
+                    <dt>Salaire mensuel</dt><dd>@Model.Salaire.ToString("N2") MAD</dd>
+                    <dt>Congés pris en @DateTime.Today.Year</dt><dd>@joursPris jour(s) ouvré(s)</dd>
+                    <dt>Documents au dossier</dt><dd>@Model.Documents.Count / 4 types</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-rh mb-3 fade-up delay-2">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-calendar2-week text-amber me-2"></i>Historique des congés</h2>
+                <span class="badge-soft secondary">@Model.Conges.Count</span>
+            </div>
+            @if (Model.Conges.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-rh">
+                        <thead><tr><th>Type</th><th>Période</th><th>Jours</th><th>Statut</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.Conges)
+                            {
+                                <tr>
+                                    <td>@c.Type.Libelle()</td>
+                                    <td class="text-nowrap">@c.DateDebut.ToString("dd/MM/yyyy") → @c.DateFin.ToString("dd/MM/yyyy")</td>
+                                    <td>@c.NombreJours</td>
+                                    <td><partial name="_StatutBadge" model="c.Statut" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state"><i class="bi bi-calendar-x"></i>Aucune demande de congé.</div>
+            }
+        </div>
+
+        <div class="card-rh fade-up delay-3">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-file-earmark-text text-rose me-2"></i>Demandes d'attestation</h2>
+                <span class="badge-soft secondary">@Model.DemandesAttestation.Count</span>
+            </div>
+            @if (Model.DemandesAttestation.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-rh">
+                        <thead><tr><th>Type</th><th>Demandée le</th><th>Statut</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model.DemandesAttestation)
+                            {
+                                <tr>
+                                    <td>@d.Type.Libelle()</td>
+                                    <td>@d.DateDemande.ToString("dd/MM/yyyy")</td>
+                                    <td><partial name="_StatutBadge" model="d.Statut" /></td>
+                                    <td class="text-end">
+                                        @if (d.Statut == StatutDemande.Validee)
+                                        {
+                                            <a asp-controller="Attestations" asp-action="Telecharger" asp-route-id="@d.Id" class="btn btn-sm btn-soft"><i class="bi bi-download me-1"></i>PDF</a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state"><i class="bi bi-file-earmark-x"></i>Aucune demande d'attestation.</div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,92 @@
+@model List<Conge>
+@{
+    ViewData["Title"] = "Gestion des congés";
+    var statut = ViewBag.Statut as StatutDemande?;
+    var compteurs = ViewBag.Compteurs as Dictionary<StatutDemande, int> ?? new Dictionary<StatutDemande, int>();
+    int Nb(StatutDemande s) => compteurs.TryGetValue(s, out var n) ? n : 0;
+}
+
+<div class="page-header fade-up">
+    <div>
+        <h2>Demandes de congé</h2>
+        <p>Validez ou refusez les demandes des employés.</p>
+    </div>
+</div>
+
+<ul class="nav nav-pills gap-2 mb-3 fade-up delay-1">
+    <li class="nav-item"><a class="nav-link @(statut == StatutDemande.EnAttente ? "active" : "")" asp-route-statut="EnAttente"><i class="bi bi-hourglass-split me-1"></i>En attente <span class="badge bg-warning text-dark ms-1">@Nb(StatutDemande.EnAttente)</span></a></li>
+    <li class="nav-item"><a class="nav-link @(statut == StatutDemande.Validee ? "active" : "")" asp-route-statut="Validee"><i class="bi bi-check-circle me-1"></i>Validées <span class="badge bg-success ms-1">@Nb(StatutDemande.Validee)</span></a></li>
+    <li class="nav-item"><a class="nav-link @(statut == StatutDemande.Refusee ? "active" : "")" asp-route-statut="Refusee"><i class="bi bi-x-circle me-1"></i>Refusées <span class="badge bg-danger ms-1">@Nb(StatutDemande.Refusee)</span></a></li>
+    <li class="nav-item"><a class="nav-link @(statut == null ? "active" : "")" asp-route-tous="true"><i class="bi bi-list-ul me-1"></i>Toutes</a></li>
+</ul>
+
+<div class="card-rh fade-up delay-2">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-rh">
+                <thead><tr><th>Employé</th><th>Type</th><th>Période</th><th>Jours</th><th>Motif</th><th>Statut</th><th class="text-end">Décision</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="cell-person">
+                                    <partial name="_Avatar" model="c.Employe" />
+                                    <div><strong>@(c.Employe?.NomComplet)</strong><span>@(c.Employe?.Departement?.Nom)</span></div>
+                                </div>
+                            </td>
+                            <td>@c.Type.Libelle()</td>
+                            <td class="text-nowrap">
+                                @c.DateDebut.ToString("dd/MM/yyyy") → @c.DateFin.ToString("dd/MM/yyyy")
+                                <div class="small text-secondary">Demandé le @c.DateDemande.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td><span class="badge-soft info">@c.NombreJours j</span></td>
+                            <td style="max-width:240px"><span class="small">@c.Motif</span></td>
+                            <td>
+                                <partial name="_StatutBadge" model="c.Statut" />
+                                @if (!string.IsNullOrEmpty(c.CommentaireRH))
+                                {
+                                    <div class="small text-secondary mt-1"><i class="bi bi-chat-left-text me-1"></i>@c.CommentaireRH</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (c.Statut == StatutDemande.EnAttente)
+                                {
+                                    <form asp-action="Valider" asp-route-id="@c.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Valider</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refus-@c.Id"><i class="bi bi-x-lg me-1"></i>Refuser</button>
+
+                                    <div class="modal fade" id="refus-@c.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <form asp-action="Refuser" asp-route-id="@c.Id" method="post" class="modal-content text-start border-0" style="border-radius:16px">
+                                                <div class="modal-header border-0"><h5 class="modal-title fw-bold">Refuser la demande de @(c.Employe?.NomComplet)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                                <div class="modal-body">
+                                                    <label class="form-label" for="commentaire-@c.Id">Motif du refus (facultatif)</label>
+                                                    <textarea name="commentaire" id="commentaire-@c.Id" class="form-control" rows="3" maxlength="300" placeholder="Ex. : période de forte activité"></textarea>
+                                                </div>
+                                                <div class="modal-footer border-0">
+                                                    <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Annuler</button>
+                                                    <button type="submit" class="btn btn-danger">Confirmer le refus</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="small text-secondary">Traitée le @(c.DateTraitement?.ToString("dd/MM/yyyy"))</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state"><i class="bi bi-inbox"></i>Aucune demande dans cette catégorie.</div>
+    }
+</div>

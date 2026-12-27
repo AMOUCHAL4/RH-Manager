@@ -1,0 +1,61 @@
+@model List<Conge>
+@{
+    ViewData["Title"] = "Mes congés";
+    int joursPris = ViewBag.JoursPris ?? 0;
+}
+
+<div class="page-header fade-up">
+    <div>
+        <h2>Mes congés</h2>
+        <p>Historique et suivi de vos demandes.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-calendar2-plus me-1"></i> Nouvelle demande</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4"><div class="card-rh stat-card text-indigo fade-up delay-1"><div class="stat-icon grad-indigo"><i class="bi bi-calendar-check"></i></div><div class="stat-value text-dark">@joursPris</div><div class="stat-label">Jours pris en @DateTime.Today.Year</div></div></div>
+    <div class="col-sm-4"><div class="card-rh stat-card text-amber fade-up delay-2"><div class="stat-icon grad-amber"><i class="bi bi-hourglass-split"></i></div><div class="stat-value text-dark">@Model.Count(c => c.Statut == StatutDemande.EnAttente)</div><div class="stat-label">Demandes en attente</div></div></div>
+    <div class="col-sm-4"><div class="card-rh stat-card text-emerald fade-up delay-3"><div class="stat-icon grad-emerald"><i class="bi bi-check2-circle"></i></div><div class="stat-value text-dark">@Model.Count(c => c.Statut == StatutDemande.Validee)</div><div class="stat-label">Demandes validées</div></div></div>
+</div>
+
+<div class="card-rh fade-up delay-3">
+    <div class="card-header-rh"><h2><i class="bi bi-clock-history text-indigo me-2"></i>Historique</h2></div>
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-rh">
+                <thead><tr><th>Type</th><th>Période</th><th>Jours</th><th>Motif</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Type.Libelle()</td>
+                            <td class="text-nowrap">@c.DateDebut.ToString("dd/MM/yyyy") → @c.DateFin.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge-soft info">@c.NombreJours j</span></td>
+                            <td class="small" style="max-width:260px">@c.Motif</td>
+                            <td>
+                                <partial name="_StatutBadge" model="c.Statut" />
+                                @if (!string.IsNullOrEmpty(c.CommentaireRH))
+                                {
+                                    <div class="small text-secondary mt-1"><i class="bi bi-chat-left-text me-1"></i>@c.CommentaireRH</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (c.Statut == StatutDemande.EnAttente)
+                                {
+                                    <form asp-action="Annuler" asp-route-id="@c.Id" method="post" data-confirm="Annuler cette demande de congé ?">
+                                        <button type="submit" class="btn btn-sm btn-soft text-danger"><i class="bi bi-x-lg me-1"></i>Annuler</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state"><i class="bi bi-calendar-x"></i>Vous n'avez encore fait aucune demande.<br /><a asp-action="Create" class="btn btn-primary mt-3">Faire une demande</a></div>
+    }
+</div>

@@ -1,0 +1,21 @@
+@model Departement
+@{ ViewData["Title"] = "Nouveau département"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card-rh fade-up">
+            <div class="card-header-rh"><h2><i class="bi bi-plus-circle-fill text-indigo me-2"></i>Nouveau département</h2></div>
+            <div class="card-body-rh">
+                <form asp-action="Create" method="post">
+                    <partial name="_Form" model="Model" />
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a asp-action="Index" class="btn btn-soft">Annuler</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

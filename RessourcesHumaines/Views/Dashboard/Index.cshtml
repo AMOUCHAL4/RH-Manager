@@ -1,0 +1,199 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var labels = Model.EmployesParDepartement.Select(d => d.Nom).ToList();
+    var valeurs = Model.EmployesParDepartement.Select(d => d.NombreEmployes).ToList();
+    var maxDept = Math.Max(1, valeurs.DefaultIfEmpty(0).Max());
+}
+
+<div class="page-header fade-up">
+    <div>
+        <h2>Bonjour 👋</h2>
+        <p>Voici la situation de l'entreprise au @DateTime.Today.ToString("dd MMMM yyyy").</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Employes" asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus-fill me-1"></i> Nouvel employé</a>
+    </div>
+</div>
+
+<!-- Chiffres clés -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Employes" asp-action="Index" class="card-rh stat-card d-block text-reset text-indigo fade-up delay-1">
+            <div class="stat-icon grad-indigo"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-value text-dark" data-count="@Model.TotalEmployes">@Model.TotalEmployes</div>
+            <div class="stat-label">Employés au total</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Departements" asp-action="Index" class="card-rh stat-card d-block text-reset text-emerald fade-up delay-2">
+            <div class="stat-icon grad-emerald"><i class="bi bi-diagram-3-fill"></i></div>
+            <div class="stat-value text-dark" data-count="@Model.TotalDepartements">@Model.TotalDepartements</div>
+            <div class="stat-label">Départements</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Conges" asp-action="Index" class="card-rh stat-card d-block text-reset text-amber fade-up delay-3">
+            <div class="stat-icon grad-amber"><i class="bi bi-calendar2-event-fill"></i></div>
+            <div class="stat-value text-dark" data-count="@Model.CongesEnAttente">@Model.CongesEnAttente</div>
+            <div class="stat-label">Congés en attente</div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Attestations" asp-action="Index" class="card-rh stat-card d-block text-reset text-rose fade-up delay-4">
+            <div class="stat-icon grad-rose"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div class="stat-value text-dark" data-count="@Model.AttestationsEnAttente">@Model.AttestationsEnAttente</div>
+            <div class="stat-label">Attestations en attente</div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Graphique employés par département -->
+    <div class="col-lg-7">
+        <div class="card-rh h-100 fade-up delay-2">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-bar-chart-fill text-indigo me-2"></i>Employés par département</h2>
+                <span class="badge-soft info">Masse salariale : @Model.MasseSalariale.ToString("N0") MAD / mois</span>
+            </div>
+            <div class="card-body-rh">
+                <div style="height: 300px"><canvas id="chartDepartements"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Répartition -->
+    <div class="col-lg-5">
+        <div class="card-rh h-100 fade-up delay-3">
+            <div class="card-header-rh"><h2><i class="bi bi-pie-chart-fill text-emerald me-2"></i>Répartition</h2></div>
+            <div class="card-body-rh">
+                @foreach (var d in Model.EmployesParDepartement)
+                {
+                    var pct = Model.TotalEmployes == 0 ? 0 : d.NombreEmployes * 100 / Model.TotalEmployes;
+                    <a asp-controller="Departements" asp-action="Details" asp-route-id="@d.Id" class="d-block text-reset mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">@d.Nom</span>
+                            <span class="text-secondary">@d.NombreEmployes employé(s) · @pct %</span>
+                        </div>
+                        <div class="progress" style="height: 8px; border-radius: 8px">
+                            <div class="progress-bar" style="width: @(d.NombreEmployes * 100 / maxDept)%; background: linear-gradient(90deg,#818cf8,#4f46e5)"></div>
+                        </div>
+                    </a>
+                }
+                @if (!Model.EmployesParDepartement.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-diagram-3"></i>Aucun département.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Employés actuellement en congé -->
+    <div class="col-xl-6">
+        <div class="card-rh h-100 fade-up delay-3">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-airplane-fill text-amber me-2"></i>Actuellement en congé</h2>
+                <span class="badge-soft warning">@Model.EmployesEnConge.Count</span>
+            </div>
+            @if (Model.EmployesEnConge.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-rh">
+                        <thead><tr><th>Employé</th><th>Type</th><th>Retour prévu</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.EmployesEnConge)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="cell-person">
+                                            <partial name="_Avatar" model="c.Employe" />
+                                            <div><strong>@(c.Employe?.NomComplet)</strong><span>@(c.Employe?.Departement?.Nom)</span></div>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge-soft secondary">@c.Type.Libelle()</span></td>
+                                    <td>@c.DateFin.AddDays(1).ToString("ddd dd MMM")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state"><i class="bi bi-emoji-smile"></i>Tout le monde est présent aujourd'hui.</div>
+            }
+        </div>
+    </div>
+
+    <!-- Demandes à traiter -->
+    <div class="col-xl-6">
+        <div class="card-rh h-100 fade-up delay-4">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-inbox-fill text-rose me-2"></i>Demandes à traiter</h2>
+                <a asp-controller="Conges" asp-action="Index" class="btn btn-sm btn-soft">Tout voir</a>
+            </div>
+            <div class="card-body-rh">
+                @if (!Model.DernieresDemandesConge.Any() && !Model.DernieresDemandesAttestation.Any())
+                {
+                    <div class="empty-state"><i class="bi bi-check2-all"></i>Aucune demande en attente.</div>
+                }
+                @foreach (var c in Model.DernieresDemandesConge)
+                {
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div>
+                                <strong>@(c.Employe?.NomComplet)</strong>
+                                <div class="small text-secondary">@c.Type.Libelle() · @c.NombreJours j · du @c.DateDebut.ToString("dd/MM") au @c.DateFin.ToString("dd/MM")</div>
+                            </div>
+                            <a asp-controller="Conges" asp-action="Index" class="btn btn-sm btn-soft">Traiter</a>
+                        </div>
+                    </div>
+                }
+                @foreach (var d in Model.DernieresDemandesAttestation)
+                {
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div>
+                                <strong>@(d.Employe?.NomComplet)</strong>
+                                <div class="small text-secondary">@d.Type.Libelle() · demandée le @d.DateDemande.ToString("dd/MM/yyyy")</div>
+                            </div>
+                            <a asp-controller="Attestations" asp-action="Index" class="btn btn-sm btn-soft">Traiter</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const ctx = document.getElementById("chartDepartements");
+            if (!ctx || !window.Chart) return;
+            const g = ctx.getContext("2d").createLinearGradient(0, 0, 0, 300);
+            g.addColorStop(0, "rgba(99,102,241,0.95)");
+            g.addColorStop(1, "rgba(99,102,241,0.35)");
+            new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+                    datasets: [{ label: "Employés", data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(valeurs)),
+                        backgroundColor: g, borderRadius: 10, borderSkipped: false, maxBarThickness: 46 }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    animation: { duration: 1100, easing: "easeOutQuart" },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#f1f5f9" } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        })();
+    </script>
+}

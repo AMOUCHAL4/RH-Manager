@@ -1,0 +1,52 @@
+@model List<Departement>
+@{
+    ViewData["Title"] = "Départements";
+    var icones = new[] { "bi-cpu-fill", "bi-people-fill", "bi-cash-coin", "bi-megaphone-fill", "bi-truck", "bi-building-fill" };
+}
+
+<div class="page-header fade-up">
+    <div>
+        <h2>Départements</h2>
+        <p>@Model.Count département(s) · @Model.Sum(d => d.Employes.Count) employé(s) au total</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Nouveau département</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card-rh"><div class="empty-state"><i class="bi bi-diagram-3"></i>Aucun département pour le moment.</div></div>
+}
+
+<div class="row g-3">
+    @for (int i = 0; i < Model.Count; i++)
+    {
+        var d = Model[i];
+        <div class="col-md-6 col-xl-4">
+            <div class="card-rh dept-card p-4 d-flex flex-column fade-up delay-@(Math.Min(i + 1, 5))">
+                <div class="d-flex align-items-start justify-content-between mb-3">
+                    <span class="dept-icon"><i class="bi @icones[i % icones.Length]"></i></span>
+                    <div class="dropdown">
+                        <button class="btn btn-icon btn-soft" data-bs-toggle="dropdown" aria-label="Actions"><i class="bi bi-three-dots"></i></button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@d.Id"><i class="bi bi-eye me-2"></i>Consulter</a></li>
+                            <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@d.Id"><i class="bi bi-pencil me-2"></i>Modifier</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@d.Id"><i class="bi bi-trash me-2"></i>Supprimer</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <h3 class="h5 fw-bold mb-1">@d.Nom</h3>
+                <p class="text-secondary small flex-grow-1">@(string.IsNullOrWhiteSpace(d.Description) ? "Aucune description." : d.Description)</p>
+                <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                    <div class="d-flex">
+                        @foreach (var e in d.Employes.Take(4))
+                        {
+                            <span class="avatar c@(e.Id % 6)" style="width:32px;height:32px;font-size:.7rem;margin-right:-8px;border:2px solid #fff" title="@e.NomComplet">@e.Initiales</span>
+                        }
+                    </div>
+                    <a asp-action="Details" asp-route-id="@d.Id" class="fw-semibold small">@d.Employes.Count employé(s) <i class="bi bi-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

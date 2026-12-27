@@ -1,0 +1,24 @@
+@model Employe
+@{ ViewData["Title"] = "Nouvel employé"; }
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <div class="card-rh fade-up">
+            <div class="card-header-rh">
+                <h2><i class="bi bi-person-plus-fill text-indigo me-2"></i>Nouvel employé</h2>
+                <span class="small text-secondary"><i class="bi bi-key me-1"></i>Un compte de connexion sera créé automatiquement</span>
+            </div>
+            <div class="card-body-rh">
+                <form asp-action="Create" method="post">
+                    <partial name="_Form" model="Model" />
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a asp-action="Index" class="btn btn-soft">Annuler</a>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

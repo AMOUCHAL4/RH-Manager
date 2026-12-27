@@ -1,0 +1,33 @@
+@model Departement
+@{ ViewData["Title"] = "Supprimer le département"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card-rh fade-up">
+            <div class="card-body-rh text-center p-5">
+                <div class="mx-auto mb-3 rounded-circle d-grid" style="width:72px;height:72px;place-items:center;background:#fee2e2;color:#dc2626;font-size:2rem">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h3 class="fw-bold">Supprimer « @Model.Nom » ?</h3>
+                @if (Model.Employes.Any())
+                {
+                    <div class="alert alert-warning text-start mt-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        Ce département contient <strong>@Model.Employes.Count employé(s)</strong>. Réaffectez-les à un autre département avant de le supprimer.
+                    </div>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-primary mt-2">Voir les employés</a>
+                    <a asp-action="Index" class="btn btn-soft mt-2">Retour</a>
+                }
+                else
+                {
+                    <p class="text-secondary">Cette action est définitive.</p>
+                    <form asp-action="Delete" method="post" class="d-flex gap-2 justify-content-center mt-4">
+                        <input type="hidden" asp-for="Id" />
+                        <a asp-action="Index" class="btn btn-soft">Annuler</a>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Supprimer</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

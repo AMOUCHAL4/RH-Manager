@@ -1,0 +1,126 @@
+@using Microsoft.EntityFrameworkCore
+@inject RessourcesHumaines.Data.ApplicationDbContext Db
+@{
+    var estAdmin = User.IsInRole(Roles.AdminRH);
+    var controleur = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    Func<string, string?, string> actif = (c, a) =>
+        string.Equals(controleur, c, StringComparison.OrdinalIgnoreCase)
+        && (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+
+    int congesEnAttente = 0, attestationsEnAttente = 0;
+    if (estAdmin)
+    {
+        congesEnAttente = await Db.Conges.CountAsync(c => c.Statut == StatutDemande.EnAttente);
+        attestationsEnAttente = await Db.DemandesAttestation.CountAsync(d => d.Statut == StatutDemande.EnAttente);
+    }
+    var email = User.Identity?.Name ?? "";
+    var initiale = email.Length > 0 ? email.Substring(0, 1).ToUpper() : "?";
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · RH Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-logo"><i class="bi bi-people-fill"></i></span>
+                <span>RH Manager<small>GESTION DES RESSOURCES HUMAINES</small></span>
+            </a>
+
+            <nav class="flex-grow-1 overflow-auto">
+                @if (estAdmin)
+                {
+                    <div class="nav-section">Pilotage</div>
+                    <a class="nav-link @actif("Dashboard", null)" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Tableau de bord</a>
+
+                    <div class="nav-section">Personnel</div>
+                    <a class="nav-link @actif("Employes", null) @actif("Documents", null)" asp-controller="Employes" asp-action="Index"><i class="bi bi-person-badge-fill"></i> Employés</a>
+                    <a class="nav-link @actif("Departements", null)" asp-controller="Departements" asp-action="Index"><i class="bi bi-diagram-3-fill"></i> Départements</a>
+
+                    <div class="nav-section">Demandes</div>
+                    <a class="nav-link @actif("Conges", null)" asp-controller="Conges" asp-action="Index">
+                        <i class="bi bi-calendar2-check-fill"></i> Congés
+                        @if (congesEnAttente > 0) { <span class="badge rounded-pill bg-warning text-dark">@congesEnAttente</span> }
+                    </a>
+                    <a class="nav-link @actif("Attestations", null)" asp-controller="Attestations" asp-action="Index">
+                        <i class="bi bi-file-earmark-text-fill"></i> Attestations
+                        @if (attestationsEnAttente > 0) { <span class="badge rounded-pill bg-warning text-dark">@attestationsEnAttente</span> }
+                    </a>
+                }
+                else
+                {
+                    <div class="nav-section">Mon espace</div>
+                    <a class="nav-link @actif("MonEspace", null)" asp-controller="MonEspace" asp-action="Index"><i class="bi bi-house-heart-fill"></i> Accueil</a>
+
+                    <div class="nav-section">Congés</div>
+                    <a class="nav-link @actif("Conges", "MesConges")" asp-controller="Conges" asp-action="MesConges"><i class="bi bi-calendar2-week-fill"></i> Mes congés</a>
+                    <a class="nav-link @actif("Conges", "Create")" asp-controller="Conges" asp-action="Create"><i class="bi bi-calendar2-plus-fill"></i> Demander un congé</a>
+
+                    <div class="nav-section">Documents</div>
+                    <a class="nav-link @actif("Attestations", null)" asp-controller="Attestations" asp-action="MesAttestations"><i class="bi bi-file-earmark-arrow-down-fill"></i> Mes attestations</a>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <span class="avatar">@initiale</span>
+                    <div class="info">
+                        <span>@(estAdmin ? "Administrateur RH" : "Employé")</span>
+                        <strong title="@email">@email</strong>
+                    </div>
+                    <form asp-controller="Compte" asp-action="Deconnexion" method="post" class="m-0">
+                        <button type="submit" class="btn-logout" title="Se déconnecter"><i class="bi bi-box-arrow-right"></i></button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" data-toggle-sidebar></div>
+
+        <div class="main">
+            <header class="topbar">
+                <button class="btn-menu" type="button" data-toggle-sidebar aria-label="Menu"><i class="bi bi-list fs-5"></i></button>
+                <div class="flex-grow-1">
+                    <h1>@ViewData["Title"]</h1>
+                </div>
+                <div class="date d-none d-md-flex align-items-center gap-2">
+                    <i class="bi bi-calendar3"></i> @DateTime.Today.ToString("dddd dd MMMM yyyy")
+                </div>
+            </header>
+
+            <main class="content">
+                @if (TempData["Succes"] is string succes)
+                {
+                    <div class="alert alert-success alert-dismissible alert-auto fade show d-flex align-items-center gap-2" role="alert">
+                        <i class="bi bi-check-circle-fill fs-5"></i> <div>@succes</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                }
+                @if (TempData["Erreur"] is string erreur)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i> <div>@erreur</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
