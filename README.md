@@ -26,6 +26,16 @@ Projet .NET 4IIR — EMSI
 | 📁 **Documents** | CIN, diplômes, contrat, CV (PDF/JPG/PNG, 5 Mo max) et attestations PDF |
 | 📊 **Tableau de bord** | Chiffres clés, employés par département, employés en congé |
 
+## 👥 Équipe et répartition des tâches
+
+| Membre | Tâches |
+|---|---|
+| **Houssam Amouchal** | Authentification et rôles (ASP.NET Core Identity), module Employés (CRUD, recherche, pagination) |
+| **Mohamed Amine Mouh** | Module Départements, module Congés (demande, jours ouvrés, validation / refus, historique) |
+| **Souhail Kinana** | Documents et attestations PDF, tableau de bord et graphiques Chart.js |
+
+---
+
 ## 🧱 Architecture
 
 ```mermaid
